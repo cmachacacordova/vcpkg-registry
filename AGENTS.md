@@ -5,9 +5,10 @@ Repositorio de registro privado para [`vcpkg`](https://vcpkg.io/). Contiene port
 ## Estructura
 
 ```
-ports/       Ports modificados o personalizados
-triplets/    Triplets custom (Linux, Windows, macOS)
-update_ports.sh  Script helper para refrescar los ports desde una instalación local de vcpkg
+ports/           Ports modificados o personalizados
+triplets/        Triplets personalizados para Linux, Windows, UWP y macOS
+update_ports.sh  Actualización de ports desde una instalación local de vcpkg con Bash
+update_ports.ps1 Actualización de ports desde una instalación local de vcpkg con PowerShell
 ```
 
 ## Ports del registro
@@ -22,9 +23,10 @@ update_ports.sh  Script helper para refrescar los ports desde una instalación l
 | `apr-util` | 1.6.3 | URL de descarga y `-fPIC` en Linux |
 | `boost-url` | 1.92.0 | Visibilidad de símbolos `default` |
 | `folly` | 2026.02.23.00#2 | `INTERFACE` en lugar de `PUBLIC` para `folly_detail_perf_scoped` |
-| `glog` | 0.7.1#2 | Patch `visibility.patch`: visibilidad `default` |
-| `libunwind` | 1.8.3#1 | `-fPIC` en `CFLAGS` |
-| `log4cxx` | 1.8.0 | URL de descarga |
+| `glog` | 0.7.1#3 | Visibilidad `default` y dependencias de pkg-config por plataforma |
+| `libunwind` | 1.8.3#3 | `-fPIC` en `CFLAGS` y features `coredump` y `ptrace` |
+| `log4cxx` | 1.8.0 | URL de descarga, compilación sin ESMTP ni ODBC e instalación de `NOTICE` |
+| `redis-plus-plus` | 1.3.15 | Parche de inicialización de excepciones para GCC 16 |
 | `zlib` | 2.3.3 | **Overlay manual**: reemplaza `madler/zlib` por `zlib-ng/zlib-ng` en modo compatibilidad `ZLIB_COMPAT` |
 
 ### apr 1.7.6#1
@@ -45,17 +47,26 @@ update_ports.sh  Script helper para refrescar los ports desde una instalación l
 
 - En `fix-perf_scoped-target.patch`, el target `folly_detail_perf_scoped` enlaza `folly_subprocess` como `INTERFACE` en lugar de `PUBLIC` bajo Linux.
 
-### glog 0.7.1#2
+### glog 0.7.1#3
 
 - Añade el patch `visibility.patch` que cambia `CMAKE_C_VISIBILITY_PRESET` y `CMAKE_CXX_VISIBILITY_PRESET` de `hidden` a `default`.
+- Habilita pkg-config. En Windows ajusta las bibliotecas de `gflags` para las configuraciones Debug y Release y para el enlace estático. En el resto de plataformas declara `gflags` y, cuando se habilita `unwind`, `libunwind` en `Requires.private`.
 
-### libunwind 1.8.3#1
+### libunwind 1.8.3#3
 
 - Añade `-fPIC` a `CFLAGS` antes de la configuración autotools.
+- Actualiza el SHA512 del tarball y configura explícitamente las features opcionales `coredump` y `ptrace` mediante flags de autotools.
 
 ### log4cxx 1.8.0
 
 - Cambia la URL de descarga del tarball de `archive.apache.org` a `dlcdn.apache.org`.
+- Deshabilita ESMTP y ODBC mediante `LOG4CXX_ENABLE_ESMTP=OFF` y `LOG4CXX_ENABLE_ODBC=OFF`.
+- Instala `NOTICE` junto con `LICENSE`.
+
+### redis-plus-plus 1.3.15
+
+- El port conserva los parches upstream `fix-conversion.patch`, `fix-dependency-libuv.patch` y `fix-absolute-path.patch`.
+- `portfile.cmake` aplica además `fix-error-constructor-initialization.patch`, que convierte en estáticos los métodos que formatean los mensajes de `ParseError` y `StopIterError`. Así, los constructores pueden generar el mensaje antes de inicializar la clase base sin pasar `this`, lo que corrige el error de GCC 16 con `-Werror=maybe-uninitialized`.
 
 ### zlib 2.3.3
 
@@ -79,7 +90,7 @@ Los triplets viven en `triplets/` e incluyen configuraciones compartidas desde `
   - Define `x86_64` como procesador y sistema `Linux`.
 
 - `triplets/configurations/windows-configuration.cmake`
-  - Fuerce `ZLIB_COMPAT=ON`.
+  - Fuerza `ZLIB_COMPAT=ON`.
   - Activa `CMAKE_EXPORT_COMPILE_COMMANDS`.
 
 ### Triplets disponibles
@@ -96,7 +107,8 @@ Los triplets viven en `triplets/` e incluyen configuraciones compartidas desde `
 | `x64-windows-static-md` | Windows | dynamic | static | `/MD` con libs estáticas |
 | `x64-windows-static-md-release` | Windows | dynamic | static | `/MD` + release only |
 | `x64-windows-release` | Windows | dynamic | dynamic | Solo release |
-| `x64-windows-clang` | Windows | dynamic | dynamic | Compilador Clang |
+| `x64-windows-static-release` | Windows | static | static | Solo Release |
+| `x64-windows-clang` | Windows | dynamic | static | Ports con MSVC para aplicaciones compiladas con `clang-cl` |
 | `x64-uwp` | UWP | dynamic | dynamic | |
 | `x64-osx` | macOS | dynamic | static | |
 | `x64-osx-dynamic` | macOS | dynamic | dynamic | |
@@ -113,7 +125,7 @@ La lista de overlays manuales está codificada en las variables `MANUAL_PORTS` (
 
 ## Actualización de ports
 
-Los scripts `update_ports.sh` y `update_ports.ps1` refrescan los ports locales copiando los archivos desde una instalación de vcpkg local. Requieren la variable de entorno `VCPKG_HOME`.
+Los scripts `update_ports.sh` y `update_ports.ps1` refrescan los ports locales copiando los archivos desde el directorio `ports/` de una instalación local de vcpkg. Indica la ruta de esa instalación mediante `VCPKG_HOME` o, en PowerShell, con el parámetro `-VcpkgHome`.
 
 Bash:
 ```bash
