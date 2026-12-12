@@ -22,7 +22,7 @@ update_ports.ps1 Actualización de ports desde una instalación local de vcpkg c
 | `apr` | 1.7.6#1 | URL de descarga y `-fPIC` en Linux |
 | `apr-util` | 1.6.3 | URL de descarga y `-fPIC` en Linux |
 | `boost-url` | 1.92.0 | Visibilidad de símbolos `default` |
-| `folly` | 2026.02.23.00#2 | `INTERFACE` en lugar de `PUBLIC` para `folly_detail_perf_scoped` |
+| `folly` | 2026.02.23.00#3 | `INTERFACE` en lugar de `PUBLIC` para `folly_detail_perf_scoped` |
 | `glog` | 0.7.1#3 | Visibilidad `default` y dependencias de pkg-config por plataforma |
 | `libunwind` | 1.8.3#3 | `-fPIC` en `CFLAGS` y features `coredump` y `ptrace` |
 | `log4cxx` | 1.8.0 | URL de descarga, compilación sin ESMTP ni ODBC e instalación de `NOTICE` |
@@ -43,7 +43,10 @@ update_ports.ps1 Actualización de ports desde una instalación local de vcpkg c
 
 - Pasa `-DCMAKE_CXX_VISIBILITY_PRESET=default` y `-DCMAKE_C_VISIBILITY_PRESET=default` al build de Boost para evitar ocultar símbolos.
 
-### folly 2026.02.23.00#2
+### folly 2026.02.23.00#3
+
+- El parche `remove-default-cxx-standard.patch` elimina el valor predeterminado de C++20. La compilación independiente de Folly usa el estándar de la cadena de herramientas.
+- El parche `remove-msvc-standard.patch` elimina la opción pública `/std` de MSVC para que cada proyecto consumidor elija su estándar.
 
 - En `fix-perf_scoped-target.patch`, el target `folly_detail_perf_scoped` enlaza `folly_subprocess` como `INTERFACE` en lugar de `PUBLIC` bajo Linux.
 
