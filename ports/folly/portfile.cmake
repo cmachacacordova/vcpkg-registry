@@ -15,7 +15,6 @@ vcpkg_from_github(
         fix-perf_scoped-target.patch
         fix-fmt-header.patch
         remove-msvc-standard.patch
-        remove-default-cxx-standard.patch
 )
 file(REMOVE "${SOURCE_PATH}/CMake/FindFastFloat.cmake")
 file(REMOVE "${SOURCE_PATH}/CMake/FindFmt.cmake")
