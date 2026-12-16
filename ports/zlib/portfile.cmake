@@ -6,8 +6,6 @@ vcpkg_from_github(
     HEAD_REF develop
 )
 
-set(ZLIB_COMPAT ON)
-
 vcpkg_cmake_configure(
     SOURCE_PATH "${SOURCE_PATH}"
     OPTIONS

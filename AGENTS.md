@@ -6,6 +6,7 @@ Repositorio de registro privado para [`vcpkg`](https://vcpkg.io/). Contiene port
 
 ```
 ports/           Ports modificados o personalizados
+toolchains/      Configuración de compiladores para CMake
 triplets/        Triplets personalizados para Linux, Windows, UWP y macOS
 update_ports.sh  Actualización de ports desde una instalación local de vcpkg con Bash
 update_ports.ps1 Actualización de ports desde una instalación local de vcpkg con PowerShell
@@ -13,72 +14,17 @@ update_ports.ps1 Actualización de ports desde una instalación local de vcpkg c
 
 ## Ports del registro
 
-> **Nota para agentes:** todos los ports de este registro se basan en ports oficiales de vcpkg, pero llevan modificaciones propias. Nunca asumas que son copias idénticas del upstream. Si vas a actualizar un port, revisa las diferencias funcionales listadas abajo y presérvalas.
-> 
-> Los ports marcados como **overlay manual** no se actualizan automáticamente con `update_ports.sh`/`update_ports.ps1`; deben mantenerse a mano.
-
-| Port | Versión | Tipo de cambio principal |
-|------|---------|--------------------------|
-| `apr` | 1.7.6#1 | URL de descarga y `-fPIC` en Linux |
-| `apr-util` | 1.6.3 | URL de descarga y `-fPIC` en Linux |
-| `boost-url` | 1.92.0 | Visibilidad de símbolos `default` |
-| `folly` | 2026.02.23.00#3 | `INTERFACE` en lugar de `PUBLIC` para `folly_detail_perf_scoped` |
-| `glog` | 0.7.1#3 | Visibilidad `default` y dependencias de pkg-config por plataforma |
-| `libunwind` | 1.8.3#3 | `-fPIC` en `CFLAGS` y features `coredump` y `ptrace` |
-| `log4cxx` | 1.8.0 | URL de descarga, compilación sin ESMTP ni ODBC e instalación de `NOTICE` |
-| `redis-plus-plus` | 1.3.15 | Parche de inicialización de excepciones para GCC 16 |
-| `zlib` | 2.3.3 | **Overlay manual**: reemplaza `madler/zlib` por `zlib-ng/zlib-ng` en modo compatibilidad `ZLIB_COMPAT` |
-
-### apr 1.7.6#1
-
-- Cambia la URL de descarga del tarball de `downloads.apache.org` a `dlcdn.apache.org`.
-- En plataformas no-Windows añade `-fPIC` a `CFLAGS` para que la biblioteca estática se pueda enlazar en shared objects.
-
-### apr-util 1.6.3
-
-- Cambia la URL de descarga del tarball de `archive.apache.org` a `dlcdn.apache.org`.
-- Añade `-fPIC` a `CFLAGS` en plataformas no-Windows.
-
-### boost-url 1.92.0
-
-- Pasa `-DCMAKE_CXX_VISIBILITY_PRESET=default` y `-DCMAKE_C_VISIBILITY_PRESET=default` al build de Boost para evitar ocultar símbolos.
-
-### folly 2026.02.23.00#3
-
-- El parche `remove-default-cxx-standard.patch` elimina el valor predeterminado de C++20. La compilación independiente de Folly usa el estándar de la cadena de herramientas.
-- El parche `remove-msvc-standard.patch` elimina la opción pública `/std` de MSVC para que cada proyecto consumidor elija su estándar.
-
-- En `fix-perf_scoped-target.patch`, el target `folly_detail_perf_scoped` enlaza `folly_subprocess` como `INTERFACE` en lugar de `PUBLIC` bajo Linux.
+Antes de actualizar un port, revisá sus diferencias con upstream. Este registro mantiene dos overlays.
 
 ### glog 0.7.1#3
 
-- Añade el patch `visibility.patch` que cambia `CMAKE_C_VISIBILITY_PRESET` y `CMAKE_CXX_VISIBILITY_PRESET` de `hidden` a `default`.
+- `visibility.patch` evita que glog fuerce visibilidad oculta en C, C++ y funciones inline. Se conserva PIC.
 - Habilita pkg-config. En Windows ajusta las bibliotecas de `gflags` para las configuraciones Debug y Release y para el enlace estático. En el resto de plataformas declara `gflags` y, cuando se habilita `unwind`, `libunwind` en `Requires.private`.
-
-### libunwind 1.8.3#3
-
-- Añade `-fPIC` a `CFLAGS` antes de la configuración autotools.
-- Actualiza el SHA512 del tarball y configura explícitamente las features opcionales `coredump` y `ptrace` mediante flags de autotools.
-
-### log4cxx 1.8.0
-
-- Cambia la URL de descarga del tarball de `archive.apache.org` a `dlcdn.apache.org`.
-- Deshabilita ESMTP y ODBC mediante `LOG4CXX_ENABLE_ESMTP=OFF` y `LOG4CXX_ENABLE_ODBC=OFF`.
-- Instala `NOTICE` junto con `LICENSE`.
-
-### redis-plus-plus 1.3.15
-
-- El port conserva los parches upstream `fix-conversion.patch`, `fix-dependency-libuv.patch` y `fix-absolute-path.patch`.
-- `portfile.cmake` aplica además `fix-error-constructor-initialization.patch`, que convierte en estáticos los métodos que formatean los mensajes de `ParseError` y `StopIterError`. Así, los constructores pueden generar el mensaje antes de inicializar la clase base sin pasar `this`, lo que corrige el error de GCC 16 con `-Werror=maybe-uninitialized`.
 
 ### zlib 2.3.3
 
-**Este es el cambio más importante del registro.**
-
-- El port `zlib` ya no construye la implementación clásica (`madler/zlib`).
-- Usa `zlib-ng/zlib-ng` versión `2.3.3` con `ZLIB_COMPAT=ON` para mantener compatibilidad API/ABI con zlib clásico.
-- El portfile maneja nombres de salida (`zlib` / `zlibstatic` / variantes debug) y ajusta los archivos `.pc` de pkg-config.
-- Los triplets de este registro definen `ZLIB_COMPAT=ON` para que los consumidores usen el modo compatible.
+- El overlay manual compila zlib-ng. El port pasa directamente `-DZLIB_COMPAT=ON` a CMake para ofrecer la API de zlib. Se eliminó la asignación local redundante.
+- Conservá los ajustes de pkg-config en Windows y de los archivos CMake en `lib/cmake/ZLIB`.
 
 ## Triplets
 
@@ -86,11 +32,9 @@ Los triplets viven en `triplets/` e incluyen configuraciones compartidas desde `
 
 ### Configuraciones base
 
-- `triplets/configurations/linux-configuration.cmake`
-  - Añade `-fPIC`, `-fvisibility=default`, `-Wno-maybe-uninitialized`.
-  - Usa `lld` como linker (`-fuse-ld=lld`).
-  - Fuerza `ZLIB_COMPAT=ON`.
-  - Define `x86_64` como procesador y sistema `Linux`.
+La configuración común de Linux selecciona x64 y x86_64. Pasa PIC, la exportación de comandos de compilación y `ZLIB_COMPAT=ON` mediante `VCPKG_CMAKE_CONFIGURE_OPTIONS`. Ya no añade flags globales de compilación y enlace a todos los triplets Linux.
+
+El triplet estático `x64-linux-clang` carga `toolchains/linux-clang.cmake` mediante una ruta relativa a `CMAKE_CURRENT_LIST_DIR`. Mantené esa ruta independiente del checkout. El toolchain incluye el de Linux de `$VCPKG_HOME` y configura Clang, las herramientas LLVM, LLD, PIC y la visibilidad predeterminada de símbolos. Verificá que la instalación externa esté disponible antes de configurar.
 
 - `triplets/configurations/windows-configuration.cmake`
   - Fuerza `ZLIB_COMPAT=ON`.
