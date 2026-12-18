@@ -13,6 +13,19 @@ Este repositorio contiene un registro personalizado (`vcpkg` registry) con puert
 - `i18n-redis` - Biblioteca C++ de internacionalización con backend Redis.
 - `pipes` - Biblioteca header-only para crear tuberías funcionales.
 - `uuid-h` - Biblioteca de un solo archivo para generar UUIDs.
+- `zlib` - Port vacío que delega en el port oficial `zlib-ng`.
+
+### Usar zlib-ng como proveedor de zlib
+
+Incluí `zlib` en la lista `packages` de este registro y dejá que el registro de Microsoft resuelva `zlib-ng`. Quitá cualquier overlay de `zlib` que tenga prioridad sobre el registro. En el triplet de destino, activá la API compatible antes de compilar `zlib-ng`.
+
+```cmake
+if(PORT STREQUAL "zlib-ng")
+    set(ZLIB_COMPAT ON)
+endif()
+```
+
+El port `zlib` comprueba que exista `include/zlib.h`. La versión del port vacío se mantiene por separado de la versión de `zlib-ng` que selecciona vcpkg.
 
 ## Uso del registro en vcpkg
 
@@ -128,11 +141,12 @@ Para un registro privado Git también debes asegurarte de que el `vcpkg.json` de
 - `i18n-redis`: manifest con `version` y un `portfile.cmake` que descarga desde GitHub.
 - `pipes`: header-only, descargado desde GitHub, solo `release`, sin build de debug.
 - `uuid-h`: port simple con descarga desde GitHub y copia del archivo `uuid.h`.
+- `zlib` depende de `zlib-ng` y no instala archivos propios.
 
 ### Versiones
 
 - `versions/baseline.json` define las versiones activas para cada port.
-- `versions/i-/i18n-redis.json`, `versions/p-/pipes.json` y `versions/u-/uuid-h.json` contienen el historial de versiones del registro.
+- Cada archivo `versions/<letra>-/<port>.json` contiene el historial de versiones del port correspondiente.
 
 ## Requisitos
 
