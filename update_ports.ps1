@@ -3,7 +3,7 @@
 
 param(
     [Parameter(HelpMessage = "Ruta a la instalación de vcpkg")]
-    [string]$VcpkgHome = $env:VCPKG_HOME,
+    [string]$VcpkgHome = $env:VCPKG_ROOT,
 
     [Parameter(HelpMessage = "Solo reportar, no copiar")]
     [switch]$ReportOnly
@@ -12,20 +12,20 @@ param(
 $ErrorActionPreference = "Stop"
 
 if (-not $VcpkgHome) {
-    Write-Error "VCPKG_HOME no está definida.`nEjemplo: `$env:VCPKG_HOME = 'C:\vcpkg'; .\update_ports.ps1"
+    Write-Error "VCPKG_ROOT no está definida.`nEjemplo: `$env:VCPKG_ROOT = 'C:\vcpkg'; .\update_ports.ps1"
     exit 1
 }
 
 try {
     $VcpkgHome = (Resolve-Path $VcpkgHome).Path
 } catch {
-    Write-Error "VCPKG_HOME no apunta a un directorio existente: '$VcpkgHome'"
+    Write-Error "VCPKG_ROOT no apunta a un directorio existente: '$VcpkgHome'"
     exit 1
 }
 
 $VcpkgPortsDir = Join-Path $VcpkgHome "ports"
 if (-not (Test-Path $VcpkgPortsDir -PathType Container)) {
-    Write-Error "No se encontró la carpeta 'ports/' dentro de `$VCPKG_HOME`: $VcpkgPortsDir"
+    Write-Error "No se encontró la carpeta 'ports/' dentro de `$VCPKG_ROOT`: $VcpkgPortsDir"
     exit 1
 }
 

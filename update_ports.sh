@@ -17,21 +17,21 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-if [[ -z "${VCPKG_HOME:-}" ]]; then
-    echo "Error: VCPKG_HOME no está definida." >&2
-    echo "  Ejemplo: VCPKG_HOME=/ruta/a/vcpkg ./update_ports.sh" >&2
+if [[ -z "${VCPKG_ROOT:-}" ]]; then
+    echo "Error: VCPKG_ROOT no está definida." >&2
+    echo "  Ejemplo: VCPKG_ROOT=/ruta/a/vcpkg ./update_ports.sh" >&2
     exit 1
 fi
 
-if [[ ! -d "$VCPKG_HOME" ]]; then
-    echo "Error: VCPKG_HOME no apunta a un directorio existente: '$VCPKG_HOME'" >&2
+if [[ ! -d "$VCPKG_ROOT" ]]; then
+    echo "Error: VCPKG_ROOT no apunta a un directorio existente: '$VCPKG_ROOT'" >&2
     exit 1
 fi
 
-VCPKG_HOME="$(cd "$VCPKG_HOME" && pwd)"
-VCPKG_PORTS_DIR="$VCPKG_HOME/ports"
+VCPKG_ROOT="$(cd "$VCPKG_ROOT" && pwd)"
+VCPKG_PORTS_DIR="$VCPKG_ROOT/ports"
 if [[ ! -d "$VCPKG_PORTS_DIR" ]]; then
-    echo "Error: no se encontró la carpeta 'ports/' dentro de '\$VCPKG_HOME': '$VCPKG_PORTS_DIR'" >&2
+    echo "Error: no se encontró la carpeta 'ports/' dentro de '\$VCPKG_ROOT': '$VCPKG_PORTS_DIR'" >&2
     exit 1
 fi
 

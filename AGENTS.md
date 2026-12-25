@@ -34,7 +34,7 @@ Los triplets viven en `triplets/` e incluyen configuraciones compartidas desde `
 
 La configuración común de Linux selecciona x64 y x86_64. Pasa PIC, la exportación de comandos de compilación y `ZLIB_COMPAT=ON` mediante `VCPKG_CMAKE_CONFIGURE_OPTIONS`. Ya no añade flags globales de compilación y enlace a todos los triplets Linux.
 
-El triplet estático `x64-linux-clang` carga `toolchains/linux-clang.cmake` mediante una ruta relativa a `CMAKE_CURRENT_LIST_DIR`. Mantené esa ruta independiente del checkout. El toolchain incluye el de Linux de `$VCPKG_HOME` y configura Clang, las herramientas LLVM, LLD, PIC y la visibilidad predeterminada de símbolos. Verificá que la instalación externa esté disponible antes de configurar.
+El triplet estático `x64-linux-clang` carga `toolchains/linux-clang.cmake` mediante una ruta relativa a `CMAKE_CURRENT_LIST_DIR`. Mantené esa ruta independiente del checkout. El toolchain incluye el de Linux de `$VCPKG_ROOT` y configura Clang, las herramientas LLVM, LLD, PIC y la visibilidad predeterminada de símbolos. Verificá que la instalación externa esté disponible antes de configurar.
 
 - `triplets/configurations/windows-configuration.cmake`
   - Fuerza `ZLIB_COMPAT=ON`.
@@ -72,16 +72,16 @@ La lista de overlays manuales está codificada en las variables `MANUAL_PORTS` (
 
 ## Actualización de ports
 
-Los scripts `update_ports.sh` y `update_ports.ps1` refrescan los ports locales copiando los archivos desde el directorio `ports/` de una instalación local de vcpkg. Indica la ruta de esa instalación mediante `VCPKG_HOME` o, en PowerShell, con el parámetro `-VcpkgHome`.
+Los scripts `update_ports.sh` y `update_ports.ps1` refrescan los ports locales copiando los archivos desde el directorio `ports/` de una instalación local de vcpkg. Indica la ruta de esa instalación mediante `VCPKG_ROOT` o, en PowerShell, con el parámetro `-VcpkgHome`.
 
 Bash:
 ```bash
-VCPKG_HOME=/ruta/a/vcpkg ./update_ports.sh
+VCPKG_ROOT=/ruta/a/vcpkg ./update_ports.sh
 ```
 
 PowerShell:
 ```powershell
-$env:VCPKG_HOME = "C:\ruta\a\vcpkg"
+$env:VCPKG_ROOT = "C:\ruta\a\vcpkg"
 .\update_ports.ps1
 ```
 
@@ -97,12 +97,12 @@ $env:VCPKG_HOME = "C:\ruta\a\vcpkg"
 
 Bash:
 ```bash
-VCPKG_HOME=/ruta/a/vcpkg ./update_ports.sh --dry-run
+VCPKG_ROOT=/ruta/a/vcpkg ./update_ports.sh --dry-run
 ```
 
 PowerShell:
 ```powershell
-$env:VCPKG_HOME = "C:\ruta\a\vcpkg"
+$env:VCPKG_ROOT = "C:\ruta\a\vcpkg"
 .\update_ports.ps1 -ReportOnly
 ```
 
@@ -137,7 +137,7 @@ Sigue este orden:
 
 1. **Informa al usuario** qué port(s) quieres actualizar y por qué.
 2. **Pregunta si quiere proseguir** con la actualización.
-3. Si acepta, **verifica** que `VCPKG_HOME` apunta a una instalación local de vcpkg.
+3. Si acepta, **verifica** que `VCPKG_ROOT` apunta a una instalación local de vcpkg.
 4. **Ejecuta** el script correspondiente y revisa el diff resultante para asegurarte de que los cambios/forks documentados se mantienen.
 5. **Reporta** el resumen: ports actualizados, overlays manuales omitidos, y ports locales que no existan en upstream.
 
